@@ -1,25 +1,59 @@
+
 name: Build IPA
+
 on:
   workflow_dispatch:
   push:
+
 jobs:
   build:
     runs-on: macos-15-intel
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Install XcodeGen
         run: brew install xcodegen
-      - name: Generate project
+
+      - name: Generate Xcode project
         run: xcodegen generate
-      - name: Build
+
+      - name: Verify generated project
         run: |
-          xcodebuild -project FunTok.xcodeproj -scheme FunTok -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          ls -la
+          test -d Yelta.xcodeproj
+
+      - name: Build Yelta
+        run: |
+          set -e
+
+          xcodebuild \
+            -project Yelta.xcodeproj \
+            -scheme Yelta \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
       - name: Package IPA
         run: |
-          mkdir Payload
-          cp -R build/Build/Products/Release-iphoneos/FunTok.app Payload/
-          zip -r FunTok.ipa Payload
-      - uses: actions/upload-artifact@v4
+          set -e
+
+          mkdir -p Payload
+
+          cp -R build/Build/Products/Release-iphoneos/Yelta.app Payload/
+
+          zip -r Yelta.ipa Payload
+
+          test -f Yelta.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
         with:
-          name: FunTok-ipa
-          path: FunTok.ipa
+          name: Yelta-ipa
+          path: Yelta.ipa
+          if-no-files-found: error
